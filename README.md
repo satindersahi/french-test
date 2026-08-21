@@ -1,14 +1,12 @@
-# French Test Assessment v2
+# French Test Assessment v3
 
-Replace the old `index.html` in your GitHub repository with this one.
+Upload `index.html` to the root of your GitHub Pages repository and replace the previous version.
 
-Important changes:
-- Removes the old WAV listening files.
-- Uses the clearest French browser/system voice selected by the user.
-- Includes a voice test before starting.
-- Main results: Reading + Listening + Writing only.
-- Results download as `French_Test_Assessment_Results.json`.
-- Speaking appears only as an optional final prompt and is not included in results.
-- Browser progress is saved automatically.
-
-The old `audio` folder can be deleted from the repository because v2 does not use it.
+Changes in v3:
+- Strict section timing.
+- Reading timeout automatically saves current answers and moves to Listening.
+- Listening timeout automatically saves current answers and moves to Writing.
+- Writing timeout immediately saves the current text, locks the writing fields, and finishes the scored assessment.
+- Unanswered Reading/Listening questions remain blank.
+- Results file contains Reading, Listening, Writing, word counts, timestamps, voice used, and whether Writing ended by timeout.
+- Speaking remains optional and separate.

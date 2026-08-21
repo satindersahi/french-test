@@ -19,7 +19,7 @@ select{padding:9px;width:100%;max-width:520px}.row{display:flex;gap:10px;flex-wr
 <main>
 <section id="intro" class="card">
 <h1>TEF-style diagnostic assessment</h1>
-<p>Main scored assessment: <b>Reading + Listening + Writing</b>. Speaking is optional and appears only after the test.</p>
+<p>Main scored assessment: <b>Reading + Listening + Writing</b>. Speaking is optional and appears only after the test.</p><div class="notice"><b>Strict timing:</b> when a section reaches 0:00, the test automatically saves your current work and advances. For Writing, the text is locked immediately and the assessment ends with exactly what you had written.</div>
 <h3>Listening voice check</h3>
 <p>This version uses the best French voice installed in your browser/operating system instead of the previous low-quality WAV files.</p>
 <div class="row"><select id="voiceSelect"></select><button class="alt" onclick="testVoice()">▶ Test French voice</button></div>
@@ -70,12 +70,55 @@ function startListening(){st.section='listening';st.q=0;st.remaining=1200;save()
 function renderL(){let d=DATA.listening[st.q],a=document.getElementById('app');a.innerHTML=`<div class="card"><b>Listening ${st.q+1} / 20</b><h3>${d[1]}</h3><div class="notice" id="listenStatus">${st.played[st.q]?'Audio already played.':'The audio may be played once only.'}</div><div class="row" style="margin:14px 0"><button id="playBtn" onclick="playL()" ${st.played[st.q]?'disabled':''}>▶ Play audio</button></div>${d[2].map((x,i)=>`<label class="option"><input type="radio" name="x" value="${i}" ${st.l[st.q]==='ABCD'[i]?'checked':''}> ${'ABCD'[i]}. ${x}</label>`).join('')}<button onclick="saveL()">${st.q===19?'Start Writing':'Next'}</button></div>`}
 function playL(){if(st.played[st.q])return;st.played[st.q]=true;save();document.getElementById('playBtn').disabled=true;document.getElementById('listenStatus').textContent='Audio playing…';speak(DATA.listening[st.q][0],()=>document.getElementById('listenStatus').textContent='Audio finished — replay disabled.')}
 function saveL(){let x=document.querySelector('input[name=x]:checked');if(!x){alert('Choose an answer.');return}if(!st.played[st.q]){alert('Play the audio first.');return}st.l[st.q]='ABCD'[+x.value];save();if(st.q<19){st.q++;renderL()}else startWriting()}
-function startWriting(){st.section='writing';st.remaining=1800;save();setTimer(st.remaining);document.getElementById('app').innerHTML=`<div class="card"><h2>Writing — 30 minutes</h2><h3>Section A</h3><div class="doc">« Une habitante de Vancouver a découvert samedi matin un sac contenant plusieurs milliers de dollars dans un autobus. Au lieu de garder l’argent, elle a immédiatement contacté le chauffeur… »<br><br>Écrivez la suite de l’article. Minimum 80 mots.</div><textarea id="wa" oninput="saveWriting()">${st.wa||''}</textarea><p id="ca" class="small"></p><h3>Section B</h3><div class="doc">« Pour réduire la circulation et la pollution, les villes devraient rendre les transports en commun gratuits pour tous. »<br><br>Écrivez au journal pour exprimer votre opinion. Visez 200 mots.</div><textarea id="wb" oninput="saveWriting()">${st.wb||''}</textarea><p id="cb" class="small"></p><button onclick="finish()">Finish scored assessment</button></div>`;saveWriting()}
+function startWriting(){st.section='writing';st.remaining=1800;save();setTimer(st.remaining);document.getElementById('app').innerHTML=`<div class="card"><h2>Writing — 30 minutes</h2><h3>Section A</h3><div class="doc">« Une habitante de Vancouver a découvert samedi matin un sac contenant plusieurs milliers de dollars dans un autobus. Au lieu de garder l’argent, elle a immédiatement contacté le chauffeur… »<br><br>Écrivez la suite de l’article. Minimum 80 mots.</div><textarea id="wa" oninput="saveWriting()">${st.wa||''}</textarea><p id="ca" class="small"></p><h3>Section B</h3><div class="doc">« Pour réduire la circulation et la pollution, les villes devraient rendre les transports en commun gratuits pour tous. »<br><br>Écrivez au journal pour exprimer votre opinion. Visez 200 mots.</div><textarea id="wb" oninput="saveWriting()">${st.wb||''}</textarea><p id="cb" class="small"></p><button onclick="finish(false)">Finish scored assessment</button></div>`;saveWriting()}
 function words(t){return (t.trim().match(/\S+/g)||[]).length}
 function saveWriting(){let a=document.getElementById('wa'),b=document.getElementById('wb');if(!a)return;st.wa=a.value;st.wb=b.value;document.getElementById('ca').textContent=words(st.wa)+' words';document.getElementById('cb').textContent=words(st.wb)+' words';save()}
-function nextSection(){if(st.section==='reading')startListening();else if(st.section==='listening')startWriting();else finish()}
+function nextSection(){
+  if(st.section==='reading'){
+    save();
+    startListening();
+  } else if(st.section==='listening'){
+    save();
+    startWriting();
+  } else if(st.section==='writing'){
+    saveWriting();
+    finish(true);
+  }
+}
 let finalResult=null;
-function finish(){if(st.section==='writing')saveWriting();clearInterval(st.timer);document.getElementById('timer').textContent='Done';finalResult={assessment:'French Test Assessment',version:2,startedAt:st.startedAt,completedAt:new Date().toISOString(),readingAnswers:st.r,listeningAnswers:st.l,writing:{sectionA:st.wa,sectionB:st.wb,wordCountA:words(st.wa),wordCountB:words(st.wb)},listeningVoice:st.voiceName};document.getElementById('app').classList.add('hidden');document.getElementById('done').classList.remove('hidden');document.getElementById('resultBox').value=JSON.stringify(finalResult,null,2);clearSave()}
+function finish(timedOut=false){
+  if(st.section==='writing') saveWriting();
+  clearInterval(st.timer);
+  st.remaining=0;
+  document.getElementById('timer').textContent='Done';
+
+  // Immediately lock writing fields if they still exist.
+  const wa=document.getElementById('wa'), wb=document.getElementById('wb');
+  if(wa) wa.disabled=true;
+  if(wb) wb.disabled=true;
+
+  finalResult={
+    assessment:'French Test Assessment',
+    version:3,
+    startedAt:st.startedAt,
+    completedAt:new Date().toISOString(),
+    timedWritingEnd:!!timedOut,
+    readingAnswers:st.r,
+    listeningAnswers:st.l,
+    writing:{
+      sectionA:st.wa,
+      sectionB:st.wb,
+      wordCountA:words(st.wa),
+      wordCountB:words(st.wb)
+    },
+    listeningVoice:st.voiceName
+  };
+
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('done').classList.remove('hidden');
+  document.getElementById('resultBox').value=JSON.stringify(finalResult,null,2);
+  clearSave();
+}
 function downloadResults(){if(!finalResult)return;let blob=new Blob([JSON.stringify(finalResult,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='French_Test_Assessment_Results.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 async function copyResults(){try{await navigator.clipboard.writeText(document.getElementById('resultBox').value);alert('Results copied.')}catch(e){document.getElementById('resultBox').select();document.execCommand('copy');alert('Results copied.')}}
 function resumeTest(){if(!load())return;showApp();if(st.section==='reading'){setTimer(st.remaining||1800);renderR()}else if(st.section==='listening'){setTimer(st.remaining||1200);renderL()}else if(st.section==='writing'){setTimer(st.remaining||1800);startWriting()}}
