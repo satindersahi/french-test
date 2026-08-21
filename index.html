@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>French Test Assessment</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f4f6f8;color:#1f2937;margin:0}
+header{background:#17365d;color:white;padding:18px;position:sticky;top:0}
+main{max-width:950px;margin:auto;padding:20px}
+.card{background:white;border:1px solid #d1d5db;border-radius:12px;padding:22px;margin:18px 0}
+button{background:#1d4ed8;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.45}
+.option{display:block;padding:11px;border:1px solid #ddd;border-radius:8px;margin:8px 0}
+.doc{background:#f8fafc;border-left:4px solid #1d4ed8;padding:14px;margin:12px 0}
+textarea{width:100%;min-height:220px;padding:12px;font-size:16px}
+.hidden{display:none}
+.timer{float:right;font-weight:bold}
+.notice{background:#eef2ff;padding:12px;border-radius:8px}
+</style>
+</head>
+<body>
+<header><strong>French Test Assessment</strong><span id="timer" class="timer">—</span></header>
+<main>
+<section id="intro" class="card">
+<h1>TEF-style diagnostic</h1>
+<p>This version is built to work fully offline after extraction. Listening uses included audio files — no browser speech feature, no microphone access, no special permissions.</p>
+<p><strong>Important:</strong> extract the ZIP first. Do not run the webpage from inside the ZIP.</p>
+<button onclick="startReading()">Start new test</button> <button id="resumeBtn" onclick="resumeTest()" style="display:none;background:#374151">Resume saved test</button>
+</section>
+<section id="app" class="hidden"></section>
+<section id="done" class="card hidden">
+<h2>Test complete</h2>
+<p>Your result is shown below. Select all of it, copy it, and paste it into this ChatGPT conversation. For Speaking, record Section A and B on your phone and upload the recordings separately.</p>
+<textarea id="resultBox" style="min-height:420px"></textarea>
+</section>
+</main>
+<script>
+const DATA={"reading": [["AVIS — La bibliothèque fermera exceptionnellement à 17 h vendredi en raison de travaux électriques. Les retours restent possibles dans la boîte extérieure.", "Pourquoi ferme-t-elle plus tôt ?", ["Réunion du personnel", "Travaux électriques", "Manque d’employés", "Nouvel horaire"]], ["CAFÉ DU PARC — Formule déjeuner servie du lundi au vendredi de 11 h 30 à 14 h.", "Quand peut-on la commander ?", ["Samedi matin", "Tous les soirs", "Mardi à midi", "Dimanche à 14 h"]], ["« Le train de 8 h 10 est annulé. Je prendrai celui de 8 h 45. Peux-tu prévenir Mme Roy ? »", "Que demande la personne ?", ["Acheter un billet", "Venir la chercher", "Informer Mme Roy", "Annuler une réunion"]], ["« Vélo urbain à vendre, très bon état. 280 $, prix ferme. »", "Que signifie « prix ferme » ?", ["Le prix n’est pas négociable", "Le vélo est réservé", "Paiement comptant", "Livraison incluse"]], ["L’entreprise remplacera les gobelets jetables par des tasses réutilisables afin de réduire les déchets.", "Quel changement est annoncé ?", ["Arrêt du café", "Suppression des boissons", "Remplacement des gobelets", "Fermeture de l’accueil"]], ["Toute annulation d’un cours doit être faite six heures à l’avance. Sinon, la séance sera déduite de l’abonnement.", "Que se passe-t-il si on annule tard ?", ["Abonnement annulé", "La séance est comptée", "Une amende est envoyée", "Le cours est reporté"]], ["Malgré la hausse des ventes en ligne, des commerces gardent une boutique car les clients apprécient les conseils et l’essai des produits.", "Pourquoi garder une boutique ?", ["Les loyers ont baissé", "La vente en ligne est interdite", "Le contact et l’essai", "Les produits sont moins chers"]], ["Une voie est réservée aux autobus. Les automobilistes dénoncent une circulation plus lente; la ville souligne des trajets plus rapides en transport collectif.", "Quel est le désaccord principal ?", ["Le coût des autobus", "Les effets de la voie réservée", "Le nombre d’arrêts", "La sécurité des cyclistes"]], ["Le télétravail n’a pas réduit la productivité moyenne, mais les nouveaux employés ont plus de difficulté à créer des liens.", "Quelle nuance apporte le texte ?", ["La productivité baisse toujours", "Les nouveaux employés refusent le télétravail", "Performance stable, intégration plus difficile", "Les collègues communiquent davantage"]], ["Le musée est gratuit le premier dimanche du mois, mais la réservation reste obligatoire car le nombre de visiteurs est limité.", "Que faut-il faire ?", ["Arriver avant midi", "Réserver", "Venir en groupe", "Acheter une carte"]], ["Les compteurs intelligents permettent de suivre presque en temps réel la consommation afin d’identifier les périodes de forte utilisation.", "Quel est un objectif ?", ["Interdire certains appareils", "Comprendre sa consommation", "Changer de fournisseur", "Augmenter les tarifs"]], ["Le feu d’artifice de samedi est annulé à cause des conditions très sèches. Les concerts sont maintenus.", "Qu’est-ce qui est annulé ?", ["Le festival entier", "Les concerts", "Le feu d’artifice", "Les activités du dimanche"]], ["La semaine de quatre jours peut améliorer la satisfaction, mais son succès dépend du secteur; comprimer le travail peut accroître la pression.", "Quelle idée résume le mieux le texte ?", ["Elle réussit partout", "Elle peut avoir des avantages sans être automatiquement bénéfique", "Elle réduit toujours la charge", "Il faut revenir à six jours"]], ["Le vélo a progressé de 18 %. La ville cite les pistes protégées; une association rappelle que la météo douce a aussi joué.", "Que conteste l’association ?", ["La hausse du vélo", "L’existence des pistes", "L’idée qu’une seule cause explique la hausse", "Les données météo"]], ["Un emballage contient 40 % moins de plastique. Des groupes saluent l’effort mais notent qu’il reste difficile à recycler.", "Quelle est leur position ?", ["Totalement opposée", "Positive mais réservée", "Indifférente", "Enthousiaste sans réserve"]], ["Un nouvel outil d’IA devait faire gagner du temps, mais son adoption a d’abord augmenté le travail à cause de la formation et des vérifications.", "Quel paradoxe ?", ["Gagner du temps peut d’abord en demander davantage", "La formation empêche tout gain", "Les employés refusent toujours les outils", "L’IA réduit forcément la qualité"]], ["Une chercheuse ne rejette pas les examens, mais critique leur usage comme unique mesure de réussite.", "Que critique-t-elle ?", ["L’existence de tout examen", "La créativité des étudiants", "Le fait de mesurer la réussite uniquement par les examens", "Les travaux de groupe"]], ["300 logements sont prévus près du transport rapide. Les opposants craignent que les écoles, routes et services de santé ne suivent pas.", "Leur préoccupation ?", ["Le stationnement", "La capacité des services locaux", "Le prix du transport", "Le nombre de logements"]], ["Les participants à une enquête en ligne étaient volontaires et peut-être plus intéressés par le sujet que la population générale.", "Pourquoi être prudent ?", ["Les questions étaient trop longues", "L’échantillon peut être peu représentatif", "Les résultats ont été perdus", "Les participants n’avaient pas Internet"]], ["Réduire la vitesse rend les rues plus sûres et peut encourager marche et vélo; l’effet concerne aussi les choix de déplacement.", "Quelle thèse ?", ["Punir uniquement les conducteurs", "La sécurité n’influence pas les déplacements", "La réduction de vitesse peut modifier les choix de mobilité", "Les habitants préfèrent toujours la voiture"]]], "listening": [["Pourquoi téléphone-t-elle ?", ["Déplacer un rendez-vous", "Demander un remboursement", "Réserver une table", "Confirmer une adresse"]], ["À quelle heure fermera le magasin ?", ["17 h", "18 h", "19 h", "20 h"]], ["Que doit faire le voyageur ?", ["Changer de quai", "Acheter un autre billet", "Descendre du train", "Attendre demain"]], ["Quel est le problème ?", ["Une commande incomplète", "Un paiement refusé", "Une adresse incorrecte", "Un produit cassé"]], ["Que propose la collègue ?", ["Annuler la réunion", "Envoyer le document plus tard", "Se partager le travail", "Prendre congé"]], ["Pourquoi l’événement est-il déplacé ?", ["Trop de participants", "Mauvaise météo", "Salle trop petite", "Organisateur absent"]], ["Quelle est l’intention du locuteur ?", ["Se plaindre", "Donner un conseil", "Refuser une invitation", "Féliciter quelqu’un"]], ["Que sait-on du nouveau service ?", ["Il est gratuit pour tous", "Il remplace l’ancien", "Il sera testé temporairement", "Il est réservé aux employés"]], ["Pourquoi hésite-t-elle ?", ["Le prix", "Le manque de temps", "Elle n’aime pas l’activité", "Elle ne connaît personne"]], ["Quelle conséquence est mentionnée ?", ["Baisse des ventes", "Délais plus longs", "Moins de personnel", "Fermeture"]], ["Quel point de vue exprime l’homme ?", ["Entièrement favorable", "Favorable sous certaines conditions", "Totalement opposé", "Sans opinion"]], ["Quelle information est implicite ?", ["Le projet a pris du retard", "Il coûte moins cher", "Il est terminé", "Il est abandonné"]], ["Pourquoi mentionner la formation ?", ["Expliquer un coût initial", "Annoncer des licenciements", "Critiquer les employés", "Reporter d’un an"]], ["Quel est le principal avantage ?", ["Meilleure qualité", "Réduction des déplacements", "Salaires plus élevés", "Horaire plus long"]], ["Que reproche le journaliste à l’étude ?", ["Elle est trop ancienne", "Elle ne compare pas assez de groupes", "Elle coûte trop cher", "Elle utilise trop de statistiques"]], ["Quelle conclusion peut-on tirer ?", ["La mesure a échoué partout", "Les résultats varient selon les quartiers", "Personne n’a changé", "La ville supprimera la mesure"]], ["Quelle nuance apporte la spécialiste ?", ["Le problème n’existe pas", "Une solution unique suffit", "L’efficacité dépend du contexte", "Les coûts n’ont aucune importance"]], ["Pourquoi cet exemple ?", ["Contredire son idée", "Illustrer un effet inattendu", "Changer de sujet", "Faire rire"]], ["Quelle attitude adopte la locutrice ?", ["Prudente", "Enthousiaste sans réserve", "Indifférente", "Hostile"]], ["Quelle idée principale ?", ["La technologie règle tout immédiatement", "Les bénéfices peuvent apparaître après une phase d’adaptation", "La formation est inutile", "Il faut éviter l’innovation"]]]};
+let st={section:'',q:0,r:[],l:[],played:Array(20).fill(false),wa:'',wb:'',start:Date.now(),remaining:0,timer:null};
+const SAVE_KEY='frenchTestAssessmentProgressV1';
+function saveProgress(){
+  try{
+    const copy={...st,timer:null};
+    localStorage.setItem(SAVE_KEY,JSON.stringify(copy));
+  }catch(e){}
+}
+function loadProgress(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(!raw)return false;
+    const old=JSON.parse(raw);
+    if(!old || !old.section)return false;
+    Object.assign(st,old,{timer:null});
+    return true;
+  }catch(e){return false;}
+}
+function clearProgress(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
+
+const app=document.getElementById('app');
+function showApp(){document.getElementById('intro').classList.add('hidden');document.getElementById('done').classList.add('hidden');app.classList.remove('hidden')}
+function setTimer(s){clearInterval(st.timer);st.remaining=s;tick();st.timer=setInterval(()=>{st.remaining--;tick();if(st.remaining<=0)nextSection();},1000)}
+function tick(){let m=Math.floor(st.remaining/60),s=st.remaining%60;document.getElementById('timer').textContent=m+':'+String(s).padStart(2,'0')}
+function startReading(){st.section='reading';st.q=0;showApp();setTimer(1800);renderReading()}
+function renderReading(){
+ let d=DATA.reading[st.q];
+ app.innerHTML=`<div class="card"><b>Reading ${st.q+1} / 20</b><div class="doc">${d[0]}</div><h3>${d[1]}</h3>${d[2].map((x,i)=>`<label class="option"><input type="radio" name="x" value="${i}"> ${'ABCD'[i]}. ${x}</label>`).join('')}<button onclick="saveR()">${st.q==19?'Start Listening':'Next'}</button></div>`;
+}
+function saveR(){let x=document.querySelector('input[name=x]:checked');if(!x){alert('Choose an answer.');return}st.r[st.q]='ABCD'[+x.value];saveProgress();if(st.q<19){st.q++;renderReading()}else startListening()}
+function startListening(){st.section='listening';st.q=0;setTimer(1200);renderListening()}
+function renderListening(){
+ let d=DATA.listening[st.q];
+ app.innerHTML=`<div class="card"><b>Listening ${st.q+1} / 20</b><h3>${d[0]}</h3><div class="notice">Play the audio once. Replay is disabled after it begins.</div><p><audio id="aud" src="audio/q${String(st.q+1).padStart(2,'0')}.wav"></audio><button id="play" onclick="playOnce()">▶ Play audio</button></p>${d[1].map((x,i)=>`<label class="option"><input type="radio" name="x" value="${i}"> ${'ABCD'[i]}. ${x}</label>`).join('')}<button onclick="saveL()">${st.q==19?'Start Writing':'Next'}</button></div>`;
+}
+function playOnce(){if(st.played[st.q])return;st.played[st.q]=true;document.getElementById('play').disabled=true;document.getElementById('aud').play();}
+function saveL(){let x=document.querySelector('input[name=x]:checked');if(!x){alert('Choose an answer.');return}if(!st.played[st.q]){alert('Play the audio first.');return}st.l[st.q]='ABCD'[+x.value];saveProgress();if(st.q<19){st.q++;renderListening()}else startWriting()}
+function startWriting(){st.section='writing';setTimer(1800);app.innerHTML=`<div class="card"><h2>Writing — 30 minutes</h2><h3>Section A</h3><div class="doc">« Une habitante de Vancouver a découvert samedi matin un sac contenant plusieurs milliers de dollars dans un autobus. Au lieu de garder l’argent, elle a immédiatement contacté le chauffeur… »<br><br>Écrivez la suite de l’article. Minimum 80 mots.</div><textarea id="wa"></textarea><h3>Section B</h3><div class="doc">« Pour réduire la circulation et la pollution, les villes devraient rendre les transports en commun gratuits pour tous. »<br><br>Écrivez au journal pour exprimer votre opinion. Visez 200 mots.</div><textarea id="wb"></textarea><br><br><button onclick="startSpeaking()">Start Speaking</button></div>`}
+function startSpeaking(){st.wa=document.getElementById('wa').value;st.wb=document.getElementById('wb').value;saveProgress();st.section='speaking';setTimer(900);app.innerHTML=`<div class="card"><h2>Speaking — 15 minutes</h2><p><strong>Use your phone voice recorder.</strong></p><h3>Section A — 5 min</h3><div class="doc">COURS DE CUISINE FRANÇAISE — petits groupes — tous niveaux — matériel fourni — séances le soir et le week-end.<br><br>Vous téléphonez au centre. Posez autant de questions pertinentes que possible : horaires, prix, durée, niveau, contenu, annulation, matériel, emplacement, etc.</div><h3>Section B — 10 min</h3><div class="doc">Votre ami(e) veut passer toutes ses vacances à la maison pour économiser. Vous avez trouvé un séjour de bénévolat de deux semaines dans une ferme biologique : logement et repas inclus, 4 heures de travail par jour, activités avec des bénévoles internationaux.<br><br>Convainquez votre ami(e) de participer avec vous. Donnez plusieurs arguments, répondez à ses objections et essayez d’obtenir son accord.</div><button onclick="finish()">Finish test</button></div>`}
+function nextSection(){if(st.section==='reading')startListening();else if(st.section==='listening')startWriting();else if(st.section==='writing')startSpeaking();else finish()}
+function countWords(t){return (t.trim().match(/\S+/g)||[]).length}
+function finish(){clearInterval(st.timer);document.getElementById('timer').textContent='Done';app.classList.add('hidden');document.getElementById('done').classList.remove('hidden');let result={test:'French Test Assessment',reading:st.r,listening:st.l,writingA:st.wa,writingB:st.wb,writingWordCountA:countWords(st.wa),writingWordCountB:countWords(st.wb),completedAt:new Date().toISOString()};document.getElementById('resultBox').value=JSON.stringify(result,null,2);clearProgress()}
+function resumeTest(){
+ if(!loadProgress())return;
+ document.getElementById('intro').classList.add('hidden');
+ app.classList.remove('hidden');
+ if(st.section==='reading'){setTimer(st.remaining||1800);renderReading()}
+ else if(st.section==='listening'){setTimer(st.remaining||1200);renderListening()}
+ else if(st.section==='writing'){setTimer(st.remaining||1800);startWriting()}
+ else if(st.section==='speaking'){setTimer(st.remaining||900);startSpeaking()}
+}
+window.addEventListener('load',()=>{try{if(localStorage.getItem(SAVE_KEY))document.getElementById('resumeBtn').style.display='inline-block'}catch(e){}});
+window.addEventListener('beforeunload',()=>{if(st.section)saveProgress()});
+</script>
+</body></html>
